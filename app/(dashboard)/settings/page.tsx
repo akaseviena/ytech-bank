@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Check, AlertTriangle, X, Lock, LogOut, CreditCard } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { requestPasswordReset } from "@/lib/password-reset";
 import { useRouter } from "next/navigation";
 import PageTransition from "@/components/ui/PageTransition";
 import GlassCard from "@/components/ui/GlassCard";
@@ -101,6 +102,7 @@ export default function SettingsPage() {
   const requestId = useRef<string>("");
   const [confirmingPlan, setConfirmingPlan] = useState(false);
   const [showSignOutModal, setShowSignOutModal] = useState(false);
+  const [sendingReset, setSendingReset] = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -153,6 +155,21 @@ export default function SettingsPage() {
     setConfirmingPlan(false);
     showToast("success", `Successfully switched to ${planName} plan!`);
     router.refresh();
+  }
+
+  // The browser client uses PKCE: with the standard email template the link has to be opened in
+  // the browser that asked for it, so the message says so.
+  async function handleChangePassword() {
+    setSendingReset(true);
+    const supabase = createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    const result = await requestPasswordReset(supabase.auth, user?.email, window.location.origin);
+    setSendingReset(false);
+    if (result.ok) {
+      showToast("success", "Password reset email sent", `Check ${user?.email} and open the link in this browser.`);
+    } else {
+      showToast("error", "Could not send the email", result.message);
+    }
   }
 
   async function handleSignOut() {
@@ -253,7 +270,7 @@ export default function SettingsPage() {
             <h3 className="font-bold text-base text-[#1A1A1A] mb-4 flex items-center gap-2">
               <Lock className="w-4 h-4 text-[#F5C800]" /> Security
             </h3>
-            <GoldButton variant="outline" onClick={() => showToast("info", "Password reset email sent", "Check your inbox.")}>
+            <GoldButton variant="outline" loading={sendingReset} onClick={handleChangePassword}>
               Change password
             </GoldButton>
           </GlassCard>

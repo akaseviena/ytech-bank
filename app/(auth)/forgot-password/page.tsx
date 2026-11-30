@@ -8,6 +8,7 @@ import { motion } from "framer-motion";
 import Link from "next/link";
 import { Mail } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { requestPasswordReset } from "@/lib/password-reset";
 import GlassCard from "@/components/ui/GlassCard";
 import GoldButton from "@/components/ui/GoldButton";
 
@@ -29,11 +30,9 @@ export default function ForgotPasswordPage() {
   async function onSubmit(data: FormData) {
     setServerError("");
     const supabase = createClient();
-    const { error } = await supabase.auth.resetPasswordForEmail(data.email, {
-      redirectTo: `${window.location.origin}/reset-password`,
-    });
-    if (error) {
-      setServerError(error.message);
+    const result = await requestPasswordReset(supabase.auth, data.email, window.location.origin);
+    if (!result.ok) {
+      setServerError(result.message);
       return;
     }
     setSent(true);
