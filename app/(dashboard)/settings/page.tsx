@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Check, AlertTriangle, X, Bell, Lock, LogOut, CreditCard } from "lucide-react";
+import { Check, AlertTriangle, X, Lock, LogOut, CreditCard } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
 import PageTransition from "@/components/ui/PageTransition";
@@ -101,7 +101,6 @@ export default function SettingsPage() {
   const requestId = useRef<string>("");
   const [confirmingPlan, setConfirmingPlan] = useState(false);
   const [showSignOutModal, setShowSignOutModal] = useState(false);
-  const [notifications, setNotifications] = useState({ transfers: true, promos: false, system: true });
 
   useEffect(() => {
     (async () => {
@@ -246,33 +245,6 @@ export default function SettingsPage() {
                   </motion.button>
                 );
               })}
-            </div>
-          </GlassCard>
-
-          {/* Notifications */}
-          <GlassCard className="p-6">
-            <h3 className="font-bold text-base text-[#1A1A1A] mb-5 flex items-center gap-2">
-              <Bell className="w-4 h-4 text-[#F5C800]" /> Notifications
-            </h3>
-            <div className="space-y-3">
-              {[
-                { key: "transfers" as const, label: "Transfer notifications", desc: "Get notified on sends/receives" },
-                { key: "promos" as const, label: "Promotions & offers", desc: "Special deals and plan upgrades" },
-                { key: "system" as const, label: "System alerts", desc: "Security and account updates" },
-              ].map(({ key, label, desc }) => (
-                <div key={key} className="flex items-center justify-between p-3 rounded-2xl hover:bg-[rgba(245,200,0,0.04)] transition-colors">
-                  <div>
-                    <p className="font-medium text-sm text-[#1A1A1A]">{label}</p>
-                    <p className="text-xs text-[#9B9B9B]">{desc}</p>
-                  </div>
-                  <button
-                    onClick={() => setNotifications((prev) => ({ ...prev, [key]: !prev[key] }))}
-                    className={`relative w-11 h-6 rounded-full transition-all duration-200 ${notifications[key] ? "gold-gradient" : "bg-[#E5E5E5]"}`}
-                  >
-                    <div className={`absolute top-1 w-4 h-4 rounded-full bg-white shadow transition-all duration-200 ${notifications[key] ? "left-6" : "left-1"}`} />
-                  </button>
-                </div>
-              ))}
             </div>
           </GlassCard>
 
