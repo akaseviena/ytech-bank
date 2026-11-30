@@ -22,7 +22,7 @@ export default function PrivacyPage() {
 
       <main style={{ maxWidth: 720, margin: "0 auto", padding: "48px 24px 80px" }}>
         <p style={{ fontSize: 13, color: "#9B9B9B", marginBottom: 8 }}>
-          Last updated: 22 November 2026
+          Last updated: 30 November 2026
         </p>
         <h1 style={{ fontSize: 32, fontWeight: 800, color: "#1A1A1A", marginBottom: 8, lineHeight: 1.2 }}>
           Privacy Policy — Y-tech prototype
@@ -74,6 +74,11 @@ export default function PrivacyPage() {
             section.
           </p>
           <p>
+            <strong>If you allow notifications in the mobile app:</strong> a token that identifies
+            your device to the notification services, and whether it is an Apple or an Android
+            device. It is removed when you sign out in the app.
+          </p>
+          <p>
             <strong>Automatically:</strong> IP address, browser type, pages requested and error
             logs, recorded by our hosting provider to keep the service running and secure.
           </p>
@@ -91,6 +96,11 @@ export default function PrivacyPage() {
           <p>
             Once you and another person have exchanged a transfer, it appears in both of your
             histories, and each of you sees the other&apos;s full name next to it.
+          </p>
+          <p>
+            If the person you send money to has allowed notifications, their phone shows one with
+            the amount, your first name and the first letter of your surname. It can appear on
+            their lock screen. A note you type on the transfer is never put in it.
           </p>
         </Section>
 
@@ -149,6 +159,7 @@ export default function PrivacyPage() {
               ["What we do", "Legal basis under UK GDPR"],
               ["Create and run your account, show your balances and transactions", "Performance of a contract with you"],
               ["Generate AI answers and drafts", "Your consent"],
+              ["Notify your phone about money you receive", "Your consent"],
               ["Keep the service secure, prevent abuse, fix faults", "Our legitimate interests"],
               ["Respond to your messages and complaints", "Our legitimate interests"],
               ["Meet legal obligations", "Legal obligation"],
@@ -169,6 +180,12 @@ export default function PrivacyPage() {
           />
           <p>
             Each acts on our instructions under a written data processing agreement.
+          </p>
+          <p>
+            Notifications to your phone are delivered by Expo (United States) and then by Apple,
+            or by Google on an Android device. What passes through them is the token for your
+            device and the text of the notification: the amount and the sender&apos;s short name.
+            You can turn notifications off in your phone&apos;s settings.
           </p>
           <p>
             Where personal data leaves the United Kingdom, we rely on safeguards approved under UK
@@ -198,8 +215,8 @@ export default function PrivacyPage() {
               <strong>What is deleted.</strong> Your profile and everything attached to it: your
               name, email address, phone number, date of birth and account number, your
               conversations with the assistant and the specialists, your savings goals, cards and
-              notifications, the record of the document kind you chose and your demo top-ups. Your profile
-              picture and your sign-in are deleted too.
+              notifications, the token used to notify your phone, the record of the document kind you
+              chose and your demo top-ups. Your profile picture and your sign-in are deleted too.
             </p>
             <p>
               Your plan ends immediately. Your demo funds are closed. There is no refund and there
