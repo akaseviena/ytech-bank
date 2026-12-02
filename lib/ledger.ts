@@ -3,7 +3,7 @@ import { ledgerPence, type Pence } from "@/lib/money";
 import { isSubscription } from "@/lib/ledger-label";
 import { DELETED_PERSON, isNameEcho, personLabel, personName } from "@/lib/person-name";
 import { appWrittenNote } from "@/lib/transfer-note";
-import { RECENT_TRANSFERS_SHOWN, TRANSFERS_FOR_TOTALS, type ContextField } from "@/lib/context-fields";
+import { RECENT_TRANSFERS_SHOWN, MONTHS_SHOWN, type ContextField } from "@/lib/context-fields";
 import { RUNWAY_WINDOW_DAYS } from "@/lib/runway";
 import { monthStart as londonMonthStart } from "@/lib/clock";
 import { CATEGORY_INFO, type LedgerItem, type LedgerLabel, type LedgerStatus, type TransactionCategory } from "@/types";
@@ -251,8 +251,13 @@ export interface ContextRows {
   month: TransferRow[];
   /** the same for the month before (only when the context compares months) */
   previousMonth: TransferRow[];
-  /** the newest TRANSFERS_FOR_TOTALS, to be added up */
-  lastTransfers: TransferRow[];
+  /**
+   * Every completed person-initiated transfer since the start of the first of the MONTHS_SHOWN months,
+   * newest first, no notes: what the month-by-month table is added up from and the accountant's list
+   * is cut from. null unless a field asked for it. When a person has more than HISTORY_MAX_ROWS in that
+   * time, the newest are read and `truncatedFrom` is the date of the oldest one read.
+   */
+  history: { rows: TransferRow[]; since: Date; truncatedFrom: string | null } | null;
   /** the newest RECENT_TRANSFERS_SHOWN, listed one by one */
   recent: TransferRow[];
   /** what the runway estimate is made from; null when the field is not asked for */
@@ -268,13 +273,28 @@ export interface ContextRows {
  * (lib/transfer-note.ts) — a note typed by a person can name someone who signed nothing.
  * Every other part is only added up, so the note column is not even selected.
  */
+/** Rows are read a page at a time (the most a request returns), and no more than this many in all. */
+export const HISTORY_PAGE = 1000;
+export const HISTORY_MAX_ROWS = 3000;
+
+async function fetchHistory(db: SupabaseClient, accountId: string, since: Date): Promise<NonNullable<ContextRows["history"]>> {
+  const rows: TransferRow[] = [];
+  for (let offset = 0; offset < HISTORY_MAX_ROWS; offset += HISTORY_PAGE) {
+    const page = await fetchTransfers(db, accountId, { limit: HISTORY_PAGE, offset, flowsOnly: true, since: since.toISOString(), omitNotes: true });
+    rows.push(...page);
+    if (page.length < HISTORY_PAGE) return { rows, since, truncatedFrom: null };
+  }
+  // the newest rows come first, so what is missing is the oldest: say where the reading stops
+  return { rows, since, truncatedFrom: rows[rows.length - 1].created_at };
+}
+
 export async function loadContextRows(
   db: SupabaseClient,
   userId: string,
   fields: ReadonlySet<ContextField>,
   now: Date = new Date(),
 ): Promise<ContextRows> {
-  const none: ContextRows = { account: null, month: [], previousMonth: [], lastTransfers: [], recent: [], runway: null };
+  const none: ContextRows = { account: null, month: [], previousMonth: [], history: null, recent: [], runway: null };
   const account = await getMyAccount(db, userId, { withRef: false });
   if (!account) return none;
   const id = account.accountId;
@@ -288,9 +308,18 @@ export async function loadContextRows(
   const since = fields.has("month_vs_previous") ? londonMonthStart(now, 1) : monthStart;
   const windowStart = new Date(now.getTime() - RUNWAY_WINDOW_DAYS * 86_400_000);
 
-  const [monthAndBefore, lastTransfers, recent, windowSent, first] = await Promise.all([
-    needsMonth ? fetchTransfers(db, id, { limit: 1000, flowsOnly: true, since: since.toISOString(), omitNotes: true }) : [],
-    fields.has("last_transfers_totals") ? fetchTransfers(db, id, { limit: TRANSFERS_FOR_TOTALS, flowsOnly: true, omitNotes: true }) : [],
+  // the month-by-month table and the accountant's list read six months once; the months and the
+  // month-on-month figures below are cut from those same rows, so no two blocks of one context can be
+  // added up from different sets of transfers
+  const needsHistory = fields.has("monthly_totals") || fields.has("listed_transfers");
+  const history = needsHistory ? await fetchHistory(db, id, londonMonthStart(now, MONTHS_SHOWN - 1)) : null;
+
+  const [monthAndBefore, recent, windowSent, first] = await Promise.all([
+    history
+      ? history.rows.filter((r) => Date.parse(r.created_at) >= since.getTime())
+      : needsMonth
+        ? fetchTransfers(db, id, { limit: 1000, flowsOnly: true, since: since.toISOString(), omitNotes: true })
+        : [],
     fields.has("recent_transfers")
       ? fetchTransfers(db, id, { limit: RECENT_TRANSFERS_SHOWN, flowsOnly: true }).then((rows) =>
           rows.map((r) => ({ ...r, description: appWrittenNote(r.description) })),
@@ -326,7 +355,7 @@ export async function loadContextRows(
     account,
     month: monthAndBefore.filter(isThisMonth),
     previousMonth: monthAndBefore.filter((r) => !isThisMonth(r)),
-    lastTransfers,
+    history,
     recent,
     runway,
   };

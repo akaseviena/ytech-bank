@@ -8,7 +8,9 @@ import {
   CONVERSATION_DATES,
   HISTORY_INCOMPLETE,
   RECENT_TRANSFERS_SHOWN,
-  TRANSFERS_FOR_TOTALS,
+  ACCOUNTANT_TRANSFERS_SHOWN,
+  MONTHS_SHOWN,
+  ROLLING_DAYS,
   type ContextAgent,
   type ContextField,
 } from "@/lib/context-fields";
@@ -27,7 +29,11 @@ export interface ContextLayout {
   /** each field in the words the privacy policy uses */
   fields: Record<ContextField, string>;
   recentTransfersShown: number;
-  transfersForTotals: number;
+  /** transfers listed one by one for the accountant */
+  accountantTransfersShown: number;
+  /** calendar months in the month-by-month table, and days in the rolling period beside it */
+  monthsShown: number;
+  rollingDays: number;
   /** how many of the latest saved messages go to the model with a new one */
   conversationWindow: { assistant: number; specialist: number };
   neverSent: string[];
@@ -45,7 +51,9 @@ export function contextLayout(): ContextLayout {
     ) as ContextLayout["agents"],
     fields: { ...CONTEXT_FIELD_TEXT },
     recentTransfersShown: RECENT_TRANSFERS_SHOWN,
-    transfersForTotals: TRANSFERS_FOR_TOTALS,
+    accountantTransfersShown: ACCOUNTANT_TRANSFERS_SHOWN,
+    monthsShown: MONTHS_SHOWN,
+    rollingDays: ROLLING_DAYS,
     conversationWindow: { assistant: ASSISTANT_HISTORY_WINDOW, specialist: AGENT_HISTORY_WINDOW },
     neverSent: [...NEVER_SENT],
     notesSent: NOTES_SENT,

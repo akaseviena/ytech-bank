@@ -5,11 +5,11 @@ import { formatPence, ledgerPence, numericToPence } from "@/lib/money";
 import { runwayText } from "@/lib/runway";
 import { clockSection, londonDate, monthLabel } from "@/lib/clock";
 import { liveNoteFor, type ModelContext } from "@/lib/live-note";
+import { listedSection, monthlySection } from "@/lib/period-context";
 import {
+  ACCOUNTANT_TRANSFERS_SHOWN,
   HISTORY_INCOMPLETE,
   RECENT_TRANSFERS_SHOWN,
-  TOTALS_WINDOW_RULE,
-  TRANSFERS_FOR_TOTALS,
   derivesFromTransfers,
   fieldSet,
   type ContextAgent,
@@ -82,16 +82,10 @@ export async function buildWebModelContext(
       );
     }
 
-    if (fields.has("last_transfers_totals")) {
-      const last = totals(rows.lastTransfers, id);
-      out.push(
-        "",
-        `TOTALS (last ${TRANSFERS_FOR_TOTALS} transfers):`,
-        TOTALS_WINDOW_RULE,
-        `Income: ${formatPence(last.received)}`,
-        `Expenses: ${formatPence(last.sent)}`,
-        `Net: ${formatPence(last.received - last.sent)}`,
-      );
+    // the month-by-month table and the accountant's list: the one formatter both builders use
+    if (rows.history && fields.has("monthly_totals")) out.push("", ...monthlySection(rows.history, id, now, formatPence));
+    if (rows.history && fields.has("listed_transfers")) {
+      out.push("", ...listedSection(rows.history, id, ACCOUNTANT_TRANSFERS_SHOWN, formatPence));
     }
 
     if (fields.has("runway") && rows.runway) {

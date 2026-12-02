@@ -85,14 +85,14 @@ export function londonIso(at: Date): string {
   return `${p.year}-${two(p.month)}-${two(p.day)}T${two(p.hour)}:${two(p.minute)}:${two(p.second)}${sign}${two(Math.floor(Math.abs(off) / 60))}:${two(Math.abs(off) % 60)}`;
 }
 
-/** The first moment of the London month `back` months before the one `now` is in. */
-export function monthStart(now: Date, back = 0): Date {
-  const p = parts(now);
-  let y = p.year;
-  let m = p.month - 1 - back;
-  y += Math.floor(m / 12);
-  m = ((m % 12) + 12) % 12;
-  const guess = Date.UTC(y, m, 1);
+/**
+ * The first moment of a London calendar day. `month0` is 0-11. A day or month out of range rolls over
+ * as Date.UTC does (day 0 is the last day of the month before, day 32 the 1st or 2nd of the next).
+ * The one place that turns "a London date" into an instant: months, the rolling days of
+ * lib/periods.ts and the day a context says "today" for all begin where this says.
+ */
+export function dayStart(year: number, month0: number, day: number): Date {
+  const guess = Date.UTC(year, month0, day);
   let off = offsetMinutes(new Date(guess));
   let start = guess - off * 60_000;
   // the offset at the start itself, in case the guess fell on the other side of a clock change
@@ -102,6 +102,28 @@ export function monthStart(now: Date, back = 0): Date {
     start = guess - off * 60_000;
   }
   return new Date(start);
+}
+
+/** The first moment of the London month `back` months before the one `now` is in (negative: after). */
+export function monthStart(now: Date, back = 0): Date {
+  const p = parts(now);
+  let y = p.year;
+  let m = p.month - 1 - back;
+  y += Math.floor(m / 12);
+  m = ((m % 12) + 12) % 12;
+  return dayStart(y, m, 1);
+}
+
+/** A calendar date "2026-12-02" moved by `n` days: "2026-09-04" for -89. Calendar arithmetic, no zone. */
+export function addDays(isoDate: string, n: number): string {
+  const ms = Date.UTC(Number(isoDate.slice(0, 4)), Number(isoDate.slice(5, 7)) - 1, Number(isoDate.slice(8, 10)) + n);
+  return new Date(ms).toISOString().slice(0, 10);
+}
+
+/** The London date of an instant in words: "2 December 2026". */
+export function dayText(at: Date | string): string {
+  const p = parts(typeof at === "string" ? new Date(at) : at);
+  return `${p.day} ${MONTHS[p.month - 1]} ${p.year}`;
 }
 
 /** "November 2026": the London month `back` months before the one `now` is in. */

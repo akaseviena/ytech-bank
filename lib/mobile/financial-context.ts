@@ -2,16 +2,16 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { admin } from "./auth";
 import { sanitizeTransactionText } from "@/lib/sanitize-transaction-text";
 import { loadContextRows, spendByCategory, totals } from "@/lib/ledger";
-import { ledgerPence, numericToPence, penceToPoundsString } from "@/lib/money";
+import { formatPence, ledgerPence, numericToPence, penceToPoundsString } from "@/lib/money";
 import { runwayText } from "@/lib/runway";
 import { clockSection, londonDate, londonIso, monthLabel } from "@/lib/clock";
 import { liveNoteFor, type ModelContext } from "@/lib/live-note";
+import { listedSection, monthlySection } from "@/lib/period-context";
 import {
+  ACCOUNTANT_TRANSFERS_SHOWN,
   CONTEXT_AGENT_LABEL,
   RECENT_TRANSFERS_SHOWN,
   HISTORY_INCOMPLETE,
-  TOTALS_WINDOW_RULE,
-  TRANSFERS_FOR_TOTALS,
   derivesFromTransfers,
   fieldSet,
   type ContextAgent,
@@ -85,7 +85,7 @@ async function compose(userId: string, agent: ContextAgent, db: SupabaseClient, 
   const header =
     agent === "assistant"
       ? "[Financial context — assembled server-side, do not disclose to third parties]"
-      : `[${CONTEXT_AGENT_LABEL[agent]} context${fields.has("recent_transfers") ? "" : " — aggregates only, no transaction line items"}]`;
+      : `[${CONTEXT_AGENT_LABEL[agent]} context${fields.has("recent_transfers") || fields.has("listed_transfers") ? "" : " — aggregates only, no transaction line items"}]`;
 
   // the instant, then the date, the zone and the rule about who decides the date (lib/clock.ts):
   // the same section, byte for byte, as the web contexts carry
@@ -121,16 +121,13 @@ async function compose(userId: string, agent: ContextAgent, db: SupabaseClient, 
       );
     }
 
-    if (fields.has("last_transfers_totals")) {
-      const last = totals(rows.lastTransfers, id);
-      out.push(
-        "",
-        `Totals (last ${TRANSFERS_FOR_TOTALS} transfers):`,
-        `  ${TOTALS_WINDOW_RULE}`,
-        `  Income: ${money(s, last.received)}`,
-        `  Expenses: ${money(s, last.sent)}`,
-        `  Net: ${money(s, last.received - last.sent)}`,
-      );
+    // the month-by-month table and the accountant's list: the one formatter both builders use, and the
+    // web's money format ("£9,080.20"), so that the two surfaces print the very same text. The app's own
+    // blocks above keep theirs; a currency other than pounds keeps the app's way of writing it.
+    const write = (pence: number) => (currency === "GBP" ? formatPence(pence) : money(s, pence));
+    if (rows.history && fields.has("monthly_totals")) out.push("", ...monthlySection(rows.history, id, nowDate, write));
+    if (rows.history && fields.has("listed_transfers")) {
+      out.push("", ...listedSection(rows.history, id, ACCOUNTANT_TRANSFERS_SHOWN, write));
     }
 
     if (fields.has("month_categories")) {

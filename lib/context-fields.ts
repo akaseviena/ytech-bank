@@ -16,10 +16,14 @@
 // Erasable TypeScript only, so `node --test` can run lib/context-fields.test.mjs
 // against this file directly.
 
-/** Newest transfers listed one by one (the assistant only). */
+/** Newest transfers listed one by one for the assistant (with the app's own notes). */
 export const RECENT_TRANSFERS_SHOWN = 20;
-/** Newest transfers added up for the accountant's income / expense totals. */
-export const TRANSFERS_FOR_TOTALS = 50;
+/** Newest transfers listed one by one for the accountant (no notes at all). */
+export const ACCOUNTANT_TRANSFERS_SHOWN = 50;
+/** Calendar months in the month-by-month table, the running one included (lib/periods.ts). */
+export const MONTHS_SHOWN = 6;
+/** Days in the rolling period beside that table, today included. */
+export const ROLLING_DAYS = 90;
 
 /**
  * Each field, in the words the privacy policy uses for it.
@@ -37,7 +41,8 @@ export const CONTEXT_FIELD_TEXT = {
   month_business_spent: "How much of this month's spending was in the business category",
   month_categories: "Your spending this month, by category",
   month_vs_previous: "Money in, money out and the difference, for this month and for last month",
-  last_transfers_totals: `Money in, money out and the difference over your ${TRANSFERS_FOR_TOTALS} most recent transfers`,
+  monthly_totals: `Money in, money out and the difference for each of the last ${MONTHS_SHOWN} calendar months (this month so far), and for the last ${ROLLING_DAYS} days`,
+  listed_transfers: `Your ${ACCOUNTANT_TRANSFERS_SHOWN} most recent transfers, one by one: the date, the amount, whether you sent or received it, and its category`,
   recent_transfers: `Your ${RECENT_TRANSFERS_SHOWN} most recent transfers, one by one: the date, the amount, whether you sent or received it, and its category`,
   runway: "An estimate of how many days your balance would last at the pace of the last 30 days, when there is enough history to give one",
   // the name (and the emoji, which says what a goal is for) is not sent: the model gets the figures only
@@ -61,8 +66,8 @@ export const CONTEXT_AGENTS = [
 export type ContextAgent = (typeof CONTEXT_AGENTS)[number];
 
 export const CONTEXT_FIELDS: Record<ContextAgent, readonly ContextField[]> = {
-  assistant: ["plan", "balance", "month_spent", "month_received", "month_categories", "recent_transfers", "goals"],
-  accountant: ["balance", "last_transfers_totals", "month_categories"],
+  assistant: ["plan", "balance", "month_spent", "month_received", "month_categories", "monthly_totals", "recent_transfers", "goals"],
+  accountant: ["balance", "monthly_totals", "listed_transfers", "month_categories"],
   consultant: ["balance", "month_vs_previous", "month_categories", "runway"],
   marketer: ["balance", "month_spent", "month_business_spent"],
   copywriter: ["balance"],
@@ -114,17 +119,21 @@ export const NOTES_SENT =
 export const HISTORY_INCOMPLETE = "The balance includes demo top-ups. They do not appear in anything below.";
 
 /**
- * Said right under the totals worked out from the last TRANSFERS_FOR_TOTALS transfers (the
- * accountant's), in both builders. The window is a count, not a calendar period, and the model is
- * given no dates for it: left alone it retells "£247 on subscriptions" as "this month", and the person
- * reads a month where there may be four. Not a field and not in the layout: it adds no data, and the
- * consent text has nothing to say about it.
+ * Said right under the figures by period (monthly_totals), in both builders, from one place. It is
+ * about how to READ them, not data, so it is not a field and not in the layout: the consent text has
+ * nothing to say about it.
  *
- * Deferred past the beta, with its reason: the right fix is totals over a NAMED period, because
- * nobody counts money in transactions, they count it in months and quarters. A count of events is a
- * technical window, not a financial one.
+ * History: until 2 December 2026 the accountant had only totals over its last 50 transfers, which are
+ * no calendar period, and this rule said so ("never call them this month"). The fix that rule was
+ * holding the place of is here: figures over NAMED periods, because people count money in months
+ * and quarters, not in events.
+ *
+ * The last sentence is the answer to a bare zero. Demo top-ups and the welcome bonus move the balance
+ * and are in no figure (HISTORY_INCOMPLETE says so beside the balance); a model that reports "you
+ * received £0 in December" next to a balance that grew would be confidently wrong, so it is told to
+ * explain, not just report.
  */
-export const TOTALS_WINDOW_RULE = `These totals cover the last ${TRANSFERS_FOR_TOTALS} transfers, not a calendar period. Never call them "this month", "recently" or any other period: say they are over the last ${TRANSFERS_FOR_TOTALS} transfers. If asked about a period they do not cover, say the data does not cover it; do not estimate.`;
+export const PERIODS_RULE = `These figures are exact sums over every completed transfer between people dated within the stated days, not estimates. When you name a period, use the stated dates ("in November", "in the last 90 days"). If a question is about a period no line covers (before the first month shown, or part of a month), say the data does not cover it; do not estimate. When income for a period is zero, or the balance has grown by more than the net figure, say plainly that the balance also includes demo top-ups and the welcome bonus, which are not income and are in none of these figures; never answer with a bare zero.`;
 
 /** Fields worked out from transfers, and so affected by what the transfers leave out. */
 export const TRANSFER_DERIVED_FIELDS: readonly ContextField[] = [
@@ -133,7 +142,8 @@ export const TRANSFER_DERIVED_FIELDS: readonly ContextField[] = [
   "month_business_spent",
   "month_categories",
   "month_vs_previous",
-  "last_transfers_totals",
+  "monthly_totals",
+  "listed_transfers",
   "recent_transfers",
   "runway",
 ];
