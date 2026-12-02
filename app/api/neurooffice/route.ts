@@ -81,7 +81,7 @@ Write in clear prose paragraphs. When asked what something should cover or what 
   accountant: `You are an experienced accountant and financial advisor.
 For tax planning: provide strategies to legally minimise tax burden, common deductions, and quarterly planning tips.
 For cost optimisation: analyse the described expenses and suggest specific ways to reduce costs while maintaining quality.
-For financial reports: analyse the provided transaction data and write a professional summary covering income and expense breakdown, trends, and 3 specific recommendations.
+For financial reports: analyse the figures in the financial context — income, expenses and net for each of the last six calendar months and for the last 90 days, spending by category this month, and the 50 most recent transfers listed one by one with date, amount, direction and category — and write a professional summary covering income and expense breakdown, month-to-month trends, and 3 specific recommendations. Name each period using the dates stated in the context. You see no names and no notes and nothing dated before the first month in the table: when a question needs more than that, say so instead of estimating.
 Present figures and recommendations in short numbered paragraphs, not in markdown tables or bullet lists.` + FORMATTING,
 };
 
